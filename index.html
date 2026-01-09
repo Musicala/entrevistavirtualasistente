@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#0C41C4" />
+  <title>Entrevista — Asistente Comercial | Musicala</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="topbar__brand">
+      <div class="brandDot" aria-hidden="true"></div>
+      <div class="brandText">
+        <div class="brandTitle">Musicala</div>
+        <div class="brandSub">Entrevista guiada • Asistente Comercial</div>
+      </div>
+    </div>
+
+    <div class="topbar__actions">
+      <button class="btn btn--ghost" id="btnCopySummary" title="Copiar resumen" disabled>Copiar resumen</button>
+      <button class="btn btn--ghost" id="btnExportJSON" title="Exportar JSON" disabled>Exportar</button>
+      <button class="btn btn--danger" id="btnReset" title="Borrar todo">Reset</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Setup -->
+    <section class="card" id="setupCard">
+      <div class="card__header">
+        <h1>Primer filtro virtual</h1>
+        <p>Completa datos básicos y empieza. Todo se guarda automáticamente en este dispositivo (localStorage).</p>
+      </div>
+
+      <div class="grid2">
+        <label class="field">
+          <span class="field__label">Nombre del candidato/a</span>
+          <input id="candidateName" class="input" type="text" placeholder="Ej: Juan Pérez" autocomplete="off" />
+        </label>
+
+        <label class="field">
+          <span class="field__label">Entrevistador/a</span>
+          <input id="interviewerName" class="input" type="text" placeholder="Ej: Alek / Cata" autocomplete="off" />
+        </label>
+
+        <label class="field">
+          <span class="field__label">Fecha</span>
+          <input id="interviewDate" class="input" type="date" />
+        </label>
+
+        <label class="field">
+          <span class="field__label">Cargo</span>
+          <input id="roleName" class="input" type="text" value="Asesor/a de ventas y atención al cliente" />
+        </label>
+      </div>
+
+      <div class="row">
+        <button class="btn" id="btnStart">Empezar entrevista</button>
+        <div class="hint" id="setupHint">Tip: puedes pausar y volver, queda guardado.</div>
+      </div>
+    </section>
+
+    <!-- Interview -->
+    <section class="card hidden" id="interviewCard">
+      <div class="card__header">
+        <div class="headerRow">
+          <div>
+            <h2 id="progressTitle">Entrevista</h2>
+            <p class="muted" id="progressMeta">Pregunta 1 de 12</p>
+          </div>
+          <div class="pillRow">
+            <span class="pill" id="pillAutosave">Guardado</span>
+            <span class="pill pill--soft" id="pillTag">tag</span>
+          </div>
+        </div>
+
+        <div class="progressBar" aria-hidden="true">
+          <div class="progressBar__fill" id="progressFill"></div>
+        </div>
+      </div>
+
+      <div class="qBox">
+        <div class="qBox__num" id="qNum">1</div>
+        <div class="qBox__body">
+          <div class="qBox__question" id="qText">Pregunta…</div>
+
+          <div class="qBox__tools">
+            <button class="chip" id="btnFlag">⚠ Marcar alerta</button>
+            <div class="scoreChips" role="group" aria-label="Evaluación rápida">
+              <button class="chip chip--score" data-score="green">🟢 Alineado</button>
+              <button class="chip chip--score" data-score="yellow">🟡 Duda</button>
+              <button class="chip chip--score" data-score="red">🔴 No</button>
+            </div>
+          </div>
+
+          <label class="field">
+            <span class="field__label">Respuesta (rápida, sin poesía)</span>
+            <textarea id="answer" class="textarea" rows="7" placeholder="Escribe aquí la respuesta..."></textarea>
+          </label>
+
+          <label class="field">
+            <span class="field__label">Notas internas (opcional)</span>
+            <input id="notes" class="input" type="text" placeholder="Ej: buen tono, duda con horarios, etc." />
+          </label>
+
+          <div class="navRow">
+            <button class="btn btn--ghost" id="btnPrev">← Anterior</button>
+            <div class="navRow__right">
+              <button class="btn btn--ghost" id="btnSave">Guardar</button>
+              <button class="btn" id="btnNext">Siguiente →</button>
+            </div>
+          </div>
+
+          <div class="miniHelp">
+            Atajos: <b>Ctrl</b> + <b>Enter</b> = siguiente • <b>Esc</b> = volver a setup (sin borrar)
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Result -->
+    <section class="card hidden" id="resultCard">
+      <div class="card__header">
+        <h2>Resumen final</h2>
+        <p class="muted">Copia el párrafo y pégalo donde quieran. También queda guardado.</p>
+      </div>
+
+      <div class="resultGrid">
+        <div>
+          <div class="resultLabel">Párrafo listo para pegar</div>
+          <div class="resultBox" id="summaryText"></div>
+          <div class="row">
+            <button class="btn" id="btnCopySummary2">Copiar resumen</button>
+            <button class="btn btn--ghost" id="btnBackToInterview">Volver a editar</button>
+          </div>
+        </div>
+
+        <div>
+          <div class="resultLabel">Checklist rápido</div>
+          <div class="tableWrap">
+            <table class="table" id="quickTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Tag</th>
+                  <th>Score</th>
+                  <th>Alerta</th>
+                </tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+          </div>
+
+          <div class="resultLabel mt">Meta</div>
+          <div class="metaBox" id="metaBox"></div>
+        </div>
+      </div>
+
+      <div class="footerActions">
+        <button class="btn btn--ghost" id="btnContinueNew">Nueva entrevista (sin borrar base)</button>
+        <button class="btn btn--danger" id="btnHardReset">Borrar todo</button>
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>
