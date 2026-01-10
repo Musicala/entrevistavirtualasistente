@@ -74,6 +74,7 @@
           </div>
           <div class="pillRow">
             <span class="pill" id="pillAutosave">Guardado</span>
+            <span class="pill pill--soft" id="pillPhase">Etapa</span>
             <span class="pill pill--soft" id="pillTag">tag</span>
           </div>
         </div>
@@ -95,7 +96,29 @@
               <button class="chip chip--score" data-score="yellow">🟡 Duda</button>
               <button class="chip chip--score" data-score="red">🔴 No</button>
             </div>
+          
+          <div class="greetBox hidden" id="greetBox">
+            <div class="greetBox__head">
+              <div class="greetBox__title">Saludo (observación rápida)</div>
+              <div class="greetBox__sub">Marca lo básico para no olvidarlo en 10 minutos.</div>
+            </div>
+
+            <div class="checkGrid" role="group" aria-label="Observaciones de saludo">
+              <label class="checkItem"><input type="checkbox" id="greetPunctual" />⏱️ Puntual</label>
+              <label class="checkItem"><input type="checkbox" id="greetGreeting" />🙂 Saludo cordial</label>
+              <label class="checkItem"><input type="checkbox" id="greetClear" />🧠 Se expresa claro</label>
+              <label class="checkItem"><input type="checkbox" id="greetEnergy" />🔥 Buena energía</label>
+              <label class="checkItem"><input type="checkbox" id="greetListening" />👂 Escucha bien</label>
+              <label class="checkItem"><input type="checkbox" id="greetConnection" />📶 Conexión estable</label>
+            </div>
+
+            <label class="field greetDetail">
+              <span class="field__label">Detalle corto (si aplica)</span>
+              <input id="greetDetail" class="input" type="text" placeholder="Ej: llegó 5 min tarde pero avisó / habla muy rápido" />
+            </label>
           </div>
+
+</div>
 
           <label class="field">
             <span class="field__label">Respuesta (rápida, sin poesía)</span>
