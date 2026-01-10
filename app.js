@@ -72,6 +72,24 @@ const QUESTIONS = [
   }
 ];
 
+/* =========================
+   Etapas (por molestar)
+   - Muestra en qué parte van
+========================= */
+const PHASES = [
+  { key: "saludo", label: "Saludo", from: 0, to: 1 },
+  { key: "ventas", label: "Perfil / Ventas", from: 2, to: 5 },
+  { key: "horario", label: "Horario / Operación", from: 6, to: 8 },
+  { key: "cierre", label: "Cierre", from: 9, to: 11 }
+];
+
+function getPhaseByStep(stepIdx) {
+  const idx = Math.max(0, Math.min(QUESTIONS.length - 1, stepIdx || 0));
+  const p = PHASES.find(x => idx >= x.from && idx <= x.to);
+  return p || { key: "general", label: "Entrevista", from: 0, to: QUESTIONS.length - 1 };
+}
+
+
 function nowISO() {
   return new Date().toISOString();
 }
@@ -82,7 +100,23 @@ function safeJsonParse(str, fallback) {
 
 function loadState() {
   const s = safeJsonParse(localStorage.getItem(STORAGE_KEY), null);
-  if (s && typeof s === "object") return s;
+  if (s && typeof s === "object") {
+    // migración suave: agrega llaves nuevas sin romper versiones anteriores
+    if (!s.observations || typeof s.observations !== "object") s.observations = {};
+    if (!s.observations.saludo || typeof s.observations.saludo !== "object") {
+      s.observations.saludo = {
+        punctual: false,
+        cordialGreeting: false,
+        clearCommunication: false,
+        goodEnergy: false,
+        goodListening: false,
+        connectionStable: false,
+        detail: "",
+        updatedAt: ""
+      };
+    }
+    return s;
+  }
 
   // default
   const answers = {};
@@ -104,7 +138,19 @@ function loadState() {
       started: false,
       finished: false
     },
-    answers
+    answers,
+    observations: {
+      saludo: {
+        punctual: false,
+        cordialGreeting: false,
+        clearCommunication: false,
+        goodEnergy: false,
+        goodListening: false,
+        connectionStable: false,
+        detail: "",
+        updatedAt: ""
+      }
+    }
   };
 }
 
@@ -170,6 +216,14 @@ function buildSummaryParagraph() {
 
   const name = normalizeText(state.meta.candidateName) || "El/la candidato/a";
 
+  const ob = state.observations?.saludo || {};
+  const greetBits = [];
+  if (ob.punctual) greetBits.push("puntual");
+  if (ob.cordialGreeting) greetBits.push("cordial");
+  if (ob.clearCommunication) greetBits.push("se expresó claro");
+  const greetTxt = greetBits.length ? `En el saludo fue ${greetBits.join(", ")}.` : "";
+
+
   // Heurísticas suaves: si el texto incluye "sí" / "no" etc.
   const hasTech = tec ? "reporta manejo de herramientas digitales" : "no profundizó en herramientas digitales";
   const hasSales = ven ? "menciona experiencia en ventas y atención al cliente" : "no evidenció suficiente detalle en ventas/servicio";
@@ -181,7 +235,7 @@ function buildSummaryParagraph() {
   const hasInterest = inter ? "manifiesta interés en continuar el proceso" : "queda pendiente confirmar interés en continuar";
 
   // Párrafo compacto, sin repetir demasiado.
-  return `${name} ${hasSales}, ${hasTech} y ${hasMot}. Además, ${hasStudies}, ${hasSchedule} y ${hasLoc}. Finalmente, ${hasSalary} y ${hasInterest}.`;
+  return `${name} ${hasSales}, ${hasTech} y ${hasMot}. ${greetTxt} Además, ${hasStudies}, ${hasSchedule} y ${hasLoc}. Finalmente, ${hasSalary} y ${hasInterest}.`;
 }
 
 function scoreLabel(score) {
@@ -217,7 +271,18 @@ const $qText = document.getElementById("qText");
 const $answer = document.getElementById("answer");
 const $notes = document.getElementById("notes");
 const $pillTag = document.getElementById("pillTag");
+const $pillPhase = document.getElementById("pillPhase");
 const $pillAutosave = document.getElementById("pillAutosave");
+
+// Saludo (observación rápida)
+const $greetBox = document.getElementById("greetBox");
+const $greetPunctual = document.getElementById("greetPunctual");
+const $greetGreeting = document.getElementById("greetGreeting");
+const $greetClear = document.getElementById("greetClear");
+const $greetEnergy = document.getElementById("greetEnergy");
+const $greetListening = document.getElementById("greetListening");
+const $greetConnection = document.getElementById("greetConnection");
+const $greetDetail = document.getElementById("greetDetail");
 
 const $progressMeta = document.getElementById("progressMeta");
 const $progressFill = document.getElementById("progressFill");
@@ -314,6 +379,25 @@ function renderQuestion() {
   $notes.value = a.notes || "";
   $pillTag.textContent = `#${q.tag}`;
 
+  const phase = getPhaseByStep(idx);
+  if ($pillPhase) $pillPhase.textContent = phase.label;
+
+  // Mostrar bloque de "saludo" solo en etapa saludo
+  if ($greetBox) {
+    const show = phase.key === "saludo";
+    $greetBox.classList.toggle("hidden", !show);
+
+    const ob = state.observations?.saludo || {};
+    if ($greetPunctual) $greetPunctual.checked = !!ob.punctual;
+    if ($greetGreeting) $greetGreeting.checked = !!ob.cordialGreeting;
+    if ($greetClear) $greetClear.checked = !!ob.clearCommunication;
+    if ($greetEnergy) $greetEnergy.checked = !!ob.goodEnergy;
+    if ($greetListening) $greetListening.checked = !!ob.goodListening;
+    if ($greetConnection) $greetConnection.checked = !!ob.connectionStable;
+    if ($greetDetail) $greetDetail.value = ob.detail || "";
+  }
+
+
   const pct = Math.round(((idx + 1) / QUESTIONS.length) * 100);
   $progressMeta.textContent = `Pregunta ${idx + 1} de ${QUESTIONS.length}`;
   $progressFill.style.width = `${pct}%`;
@@ -346,6 +430,24 @@ function persistCurrentAnswer() {
   saveState();
 }
 
+function persistGreetingObservations() {
+  if (!$greetBox || $greetBox.classList.contains("hidden")) return;
+  if (!state.observations) state.observations = {};
+  if (!state.observations.saludo) state.observations.saludo = {};
+
+  state.observations.saludo.punctual = !!$greetPunctual?.checked;
+  state.observations.saludo.cordialGreeting = !!$greetGreeting?.checked;
+  state.observations.saludo.clearCommunication = !!$greetClear?.checked;
+  state.observations.saludo.goodEnergy = !!$greetEnergy?.checked;
+  state.observations.saludo.goodListening = !!$greetListening?.checked;
+  state.observations.saludo.connectionStable = !!$greetConnection?.checked;
+  state.observations.saludo.detail = $greetDetail?.value || "";
+  state.observations.saludo.updatedAt = nowISO();
+
+  saveState();
+}
+
+
 function setScore(score) {
   const q = currentQ();
   const entry = state.answers[q.id] || { answer:"", notes:"", score:"", flagged:false };
@@ -367,6 +469,8 @@ function toggleFlag() {
 }
 
 function nextStep() {
+  persistGreetingObservations();
+  persistGreetingObservations();
   persistCurrentAnswer();
   if (state.ui.step >= QUESTIONS.length - 1) {
     state.ui.finished = true;
@@ -381,6 +485,7 @@ function nextStep() {
 }
 
 function prevStep() {
+  persistGreetingObservations();
   persistCurrentAnswer();
   state.ui.step = Math.max(0, (state.ui.step || 0) - 1);
   saveState();
@@ -471,7 +576,19 @@ function continueNewInterview() {
       updatedAt: createdAt
     },
     ui: { step: 0, started: false, finished: false },
-    answers
+    answers,
+    observations: {
+      saludo: {
+        punctual: false,
+        cordialGreeting: false,
+        clearCommunication: false,
+        goodEnergy: false,
+        goodListening: false,
+        connectionStable: false,
+        detail: "",
+        updatedAt: ""
+      }
+    }
   };
   saveState();
   renderAll();
@@ -502,7 +619,8 @@ function bindEvents() {
 
   $btnReset.addEventListener("click", () => {
     // Soft reset: vuelve a setup sin borrar
-    persistCurrentAnswer();
+    persistGreetingObservations();
+  persistCurrentAnswer();
     showSetup();
   });
 
@@ -517,11 +635,26 @@ function bindEvents() {
   const scheduleAutosave = () => {
     if (typingTimer) clearTimeout(typingTimer);
     typingTimer = setTimeout(() => {
-      persistCurrentAnswer();
+      persistGreetingObservations();
+  persistCurrentAnswer();
     }, 550);
   };
   $answer.addEventListener("input", scheduleAutosave);
   $notes.addEventListener("input", scheduleAutosave);
+
+  // Autosave saludo (checklist)
+  const scheduleGreetingSave = () => {
+    // guardado suave sin tocar focus del textarea
+    if (typingTimer) clearTimeout(typingTimer);
+    typingTimer = setTimeout(() => {
+      persistGreetingObservations();
+    }, 350);
+  };
+  [$greetPunctual, $greetGreeting, $greetClear, $greetEnergy, $greetListening, $greetConnection].forEach(el => {
+    if (el) el.addEventListener("change", scheduleGreetingSave);
+  });
+  if ($greetDetail) $greetDetail.addEventListener("input", scheduleGreetingSave);
+
 
   $btnFlag.addEventListener("click", () => toggleFlag());
 
@@ -549,7 +682,8 @@ function bindEvents() {
     if (e.key === "Escape") {
       // vuelve a setup sin borrar
       if (!$setupCard.classList.contains("hidden")) return;
-      persistCurrentAnswer();
+      persistGreetingObservations();
+  persistCurrentAnswer();
       showSetup();
     }
     if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
